@@ -1,0 +1,316 @@
+Export the symbols and weak stubs KernelSU needs when built as a module.
+
+CONFIG_KSU=m otherwise fails modpost and the vmlinux link: the kernel calls
+ksu_* entry points that only exist in the module. Weak stubs keep those call
+sites as no-ops until the module loads, and one file exports the 88 external
+symbols with verbatim prototypes so genksyms keeps the stock CRCs.
+
+Signed-off-by: Nawaf <nawaf@localhost>
+
+diff --git a/kernel/ksu_exports.c b/kernel/ksu_exports.c
+new file mode 100644
+--- /dev/null
++++ b/kernel/ksu_exports.c
+@@ -0,0 +1,231 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Exports KernelSU needs when built as a module. Prototypes copied verbatim
++ * from the owning headers so genksyms keeps the stock CRCs. */
++#include <linux/types.h>
++#include <linux/uidgid.h>
++#include <linux/compiler.h>
++#include <linux/linkage.h>
++#include <linux/export.h>
++#include <linux/workqueue.h>
++#include <linux/pid.h>
++#include <linux/task_work.h>
++#include <asm/ptrace.h>
++#include <asm/fixmap.h>
++
++struct av_decision;
++struct avtab;
++struct avtab_datum;
++struct avtab_key;
++struct avtab_node;
++struct btf;
++struct btf_type;
++struct callback_head;
++struct common_audit_data;
++struct context;
++struct cred;
++struct ebitmap;
++struct extended_perms;
++struct file;
++struct file_operations;
++struct filename_trans_datum;
++struct filename_trans_key;
++struct fs_struct;
++struct hashtab;
++struct hashtab_node;
++struct inode;
++struct key;
++struct lsm_blob_sizes;
++struct mm_struct;
++struct module;
++struct path;
++struct pid;
++struct policydb;
++struct proc_ns_operations;
++struct pt_regs;
++struct security_hook_heads;
++struct security_hook_list;
++struct selinux_avc;
++struct selinux_state;
++struct sidtab;
++struct sidtab_entry;
++struct super_block;
++struct symtab;
++struct task_struct;
++struct user_struct;
++extern struct user_struct * alloc_uid(kuid_t);
++extern struct file *anon_inode_getfile_secure(const char *name, const struct file_operations *fops, void *priv, int flags, const struct inode *context_inode);
++extern int avc_has_perm(struct selinux_state *state, u32 ssid, u32 tsid, u16 tclass, u32 requested, struct common_audit_data *auditdata);
++extern int avc_ss_reset(struct selinux_avc *avc, u32 seqno);
++extern int avtab_alloc(struct avtab *, u32);
++extern void avtab_destroy(struct avtab *h);
++extern struct avtab_node *avtab_insert_nonunique(struct avtab *h, const struct avtab_key *key, const struct avtab_datum *datum);
++extern struct avtab_node *avtab_search_node(struct avtab *h, const struct avtab_key *key);
++extern struct avtab_node *avtab_search_node_next(struct avtab_node *node, int specified);
++extern struct btf *bpf_get_btf_vmlinux(void);
++extern s32 btf_find_by_name_kind(const struct btf *btf, const char *name, u8 kind);
++extern const char *btf_name_by_offset(const struct btf *btf, u32 offset);
++extern const struct btf_type *btf_type_skip_modifiers(const struct btf *btf, u32 id, u32 *res_id);
++extern void change_pid(struct task_struct *task, enum pid_type, struct pid *pid);
++extern void cond_compute_av(struct avtab *ctab, struct avtab_key *key, struct av_decision *avd, struct extended_perms *xperms);
++extern long notrace copy_to_kernel_nofault(void *dst, const void *src, size_t size);
++extern bool current_is_single_threaded(void);
++void dcache_clean_inval_poc(unsigned long start, unsigned long end);
++extern int do_syslog(int type, char __user *buf, int count, int source);
++extern int ebitmap_cmp(const struct ebitmap *e1, const struct ebitmap *e2);
++extern int ebitmap_contains(const struct ebitmap *e1, const struct ebitmap *e2, u32 last_e2bit);
++extern void ebitmap_destroy(struct ebitmap *e);
++extern int ebitmap_get_bit(const struct ebitmap *e, unsigned long bit);
++extern int ebitmap_set_bit(struct ebitmap *e, unsigned long bit, int value);
++extern void ext4_unregister_sysfs(struct super_block *sb);
++extern struct mm_struct init_mm;
++extern int install_session_keyring_to_cred(struct cred *, struct key *);
++extern const char *kallsyms_lookup(unsigned long addr, unsigned long *symbolsize, unsigned long *offset, char **modname, char *namebuf);
++extern unsigned long kallsyms_lookup_name(const char *name);
++extern int kallsyms_lookup_size_offset(unsigned long addr, unsigned long *symbolsize, unsigned long *offset);
++extern int kallsyms_on_each_symbol(int (*fn)(void *, const char *, struct module *, unsigned long), void *data);
++extern int mls_compute_context_len(struct policydb *p, struct context *context);
++extern int mls_context_to_sid(struct policydb *p, char oldc, char *scontext, struct context *context, struct sidtab *s, u32 def_sid);
++extern void mls_sid_to_context(struct policydb *p, struct context *context, char **scontext);
++extern const struct proc_ns_operations mntns_operations;
++extern int ns_get_path(struct path *path, struct task_struct *task, const struct proc_ns_operations *ns_ops);
++extern int path_mount(const char *dev_name, struct path *path, const char *type_page, unsigned long flags, void *data_page);
++extern int path_umount(struct path *path, int flags);
++extern int policydb_context_isvalid(struct policydb *p, struct context *c);
++extern void policydb_destroy(struct policydb *p);
++extern struct filename_trans_datum *policydb_filenametr_search( struct policydb *p, struct filename_trans_key *key);
++extern int policydb_load_isids(struct policydb *p, struct sidtab *s);
++extern int policydb_read(struct policydb *p, void *fp);
++extern int policydb_write(struct policydb *p, void *fp);
++extern void seccomp_filter_release(struct task_struct *tsk);
++extern void security_add_hooks(struct security_hook_list *hooks, int count, const char *lsm);
++extern int security_bounded_transition(struct selinux_state *state, u32 oldsid, u32 newsid);
++extern struct security_hook_heads security_hook_heads;
++extern struct lsm_blob_sizes selinux_blob_sizes;
++extern struct selinux_state selinux_state;
++extern void selinux_status_update_policyload(struct selinux_state *state, int seqno);
++extern void selnl_notify_policyload(u32 seqno);
++extern int set_cred_ucounts(struct cred *);
++extern void set_fs_pwd(struct fs_struct *, const struct path *);
++extern int sidtab_context_to_sid(struct sidtab *s, struct context *context, u32 *sid);
++extern void sidtab_destroy(struct sidtab *s);
++extern struct sidtab_entry *sidtab_search_entry(struct sidtab *s, u32 sid);
++extern int sidtab_sid2str_get(struct sidtab *s, struct sidtab_entry *entry, char **out, u32 *out_len);
++extern void sidtab_sid2str_put(struct sidtab *s, struct sidtab_entry *entry, const char *str, u32 str_len);
++extern long strncpy_from_user_nofault(char *dst, const void __user *unsafe_addr, long count);
++extern void susfs_add_open_redirect(void __user **user_info);
++int susfs_add_sus_avd_allowed_by_type(u32 s_type, u32 t_type, u32 c_type, u32 orig_avd_allowed);
++extern void susfs_add_sus_kstat(void __user **user_info);
++extern void susfs_add_sus_map(void __user **user_info);
++extern void susfs_add_sus_path(void __user **user_info);
++extern void susfs_add_sus_path_loop(void __user **user_info);
++int susfs_add_sus_type(const char *secctx, u32 type_value);
++extern void susfs_enable_log(void __user **user_info);
++extern struct work_struct susfs_extra_works;
++extern void susfs_get_enabled_features(void __user **user_info);
++extern void susfs_init(void);
++extern void susfs_set_avc_log_spoofing(void __user **user_info);
++extern void susfs_set_cmdline_or_bootconfig(void __user **user_info);
++extern void susfs_set_hide_sus_mnts_for_non_su_procs(void __user **user_info);
++extern void susfs_set_priority_uid_filter(void __user **user_info);
++extern void susfs_set_uname(void __user **user_info);
++extern void susfs_show_variant(void __user **user_info);
++extern void susfs_show_version(void __user **user_info);
++extern void susfs_start_sdcard_monitor_fn(void);
++extern void susfs_update_sus_kstat(void __user **user_info);
++extern int symtab_insert(struct symtab *s, char *name, void *datum);
++extern void *symtab_search(struct symtab *s, const char *name);
++extern int task_work_add(struct task_struct *task, struct callback_head *twork, enum task_work_notify_mode mode);
++extern asmlinkage long __arm64_sys_setns(const struct pt_regs *regs);
++extern asmlinkage long __arm64_sys_close(const struct pt_regs *regs);
++extern asmlinkage long __arm64_sys_unshare(const struct pt_regs *regs);
++extern int __hashtab_insert(struct hashtab *h, struct hashtab_node **dst, void *key, void *datum);
++extern void __set_fixmap(enum fixed_addresses idx, phys_addr_t phys, pgprot_t prot);
++
++EXPORT_SYMBOL(alloc_uid);
++EXPORT_SYMBOL(anon_inode_getfile_secure);
++EXPORT_SYMBOL(avc_has_perm);
++EXPORT_SYMBOL(avc_ss_reset);
++EXPORT_SYMBOL(avtab_alloc);
++EXPORT_SYMBOL(avtab_destroy);
++EXPORT_SYMBOL(avtab_insert_nonunique);
++EXPORT_SYMBOL(avtab_search_node);
++EXPORT_SYMBOL(avtab_search_node_next);
++EXPORT_SYMBOL(bpf_get_btf_vmlinux);
++EXPORT_SYMBOL(btf_find_by_name_kind);
++EXPORT_SYMBOL(btf_name_by_offset);
++EXPORT_SYMBOL(btf_type_skip_modifiers);
++EXPORT_SYMBOL(change_pid);
++EXPORT_SYMBOL(cond_compute_av);
++EXPORT_SYMBOL(copy_to_kernel_nofault);
++EXPORT_SYMBOL(current_is_single_threaded);
++EXPORT_SYMBOL(dcache_clean_inval_poc);
++EXPORT_SYMBOL(do_syslog);
++EXPORT_SYMBOL(ebitmap_cmp);
++EXPORT_SYMBOL(ebitmap_contains);
++EXPORT_SYMBOL(ebitmap_destroy);
++EXPORT_SYMBOL(ebitmap_get_bit);
++EXPORT_SYMBOL(ebitmap_set_bit);
++EXPORT_SYMBOL(ext4_unregister_sysfs);
++EXPORT_SYMBOL(init_mm);
++EXPORT_SYMBOL(install_session_keyring_to_cred);
++EXPORT_SYMBOL(kallsyms_lookup);
++EXPORT_SYMBOL(kallsyms_lookup_name);
++EXPORT_SYMBOL(kallsyms_lookup_size_offset);
++EXPORT_SYMBOL(kallsyms_on_each_symbol);
++EXPORT_SYMBOL(mls_compute_context_len);
++EXPORT_SYMBOL(mls_context_to_sid);
++EXPORT_SYMBOL(mls_sid_to_context);
++EXPORT_SYMBOL(mntns_operations);
++EXPORT_SYMBOL(ns_get_path);
++EXPORT_SYMBOL(path_mount);
++EXPORT_SYMBOL(path_umount);
++EXPORT_SYMBOL(policydb_context_isvalid);
++EXPORT_SYMBOL(policydb_destroy);
++EXPORT_SYMBOL(policydb_filenametr_search);
++EXPORT_SYMBOL(policydb_load_isids);
++EXPORT_SYMBOL(policydb_read);
++EXPORT_SYMBOL(policydb_write);
++EXPORT_SYMBOL(seccomp_filter_release);
++EXPORT_SYMBOL(security_add_hooks);
++EXPORT_SYMBOL(security_bounded_transition);
++EXPORT_SYMBOL(security_hook_heads);
++EXPORT_SYMBOL(selinux_blob_sizes);
++EXPORT_SYMBOL(selinux_state);
++EXPORT_SYMBOL(selinux_status_update_policyload);
++EXPORT_SYMBOL(selnl_notify_policyload);
++EXPORT_SYMBOL(set_cred_ucounts);
++EXPORT_SYMBOL(set_fs_pwd);
++EXPORT_SYMBOL(sidtab_context_to_sid);
++EXPORT_SYMBOL(sidtab_destroy);
++EXPORT_SYMBOL(sidtab_search_entry);
++EXPORT_SYMBOL(sidtab_sid2str_get);
++EXPORT_SYMBOL(sidtab_sid2str_put);
++EXPORT_SYMBOL(strncpy_from_user_nofault);
++EXPORT_SYMBOL(susfs_add_open_redirect);
++EXPORT_SYMBOL(susfs_add_sus_avd_allowed_by_type);
++EXPORT_SYMBOL(susfs_add_sus_kstat);
++EXPORT_SYMBOL(susfs_add_sus_map);
++EXPORT_SYMBOL(susfs_add_sus_path);
++EXPORT_SYMBOL(susfs_add_sus_path_loop);
++EXPORT_SYMBOL(susfs_add_sus_type);
++EXPORT_SYMBOL(susfs_enable_log);
++EXPORT_SYMBOL(susfs_extra_works);
++EXPORT_SYMBOL(susfs_get_enabled_features);
++EXPORT_SYMBOL(susfs_init);
++EXPORT_SYMBOL(susfs_set_avc_log_spoofing);
++EXPORT_SYMBOL(susfs_set_cmdline_or_bootconfig);
++EXPORT_SYMBOL(susfs_set_hide_sus_mnts_for_non_su_procs);
++EXPORT_SYMBOL(susfs_set_priority_uid_filter);
++EXPORT_SYMBOL(susfs_set_uname);
++EXPORT_SYMBOL(susfs_show_variant);
++EXPORT_SYMBOL(susfs_show_version);
++EXPORT_SYMBOL(susfs_start_sdcard_monitor_fn);
++EXPORT_SYMBOL(susfs_update_sus_kstat);
++EXPORT_SYMBOL(symtab_insert);
++EXPORT_SYMBOL(symtab_search);
++EXPORT_SYMBOL(task_work_add);
++EXPORT_SYMBOL(__arm64_sys_setns);
++EXPORT_SYMBOL(__arm64_sys_close);
++EXPORT_SYMBOL(__arm64_sys_unshare);
++EXPORT_SYMBOL(__hashtab_insert);
++EXPORT_SYMBOL(__set_fixmap);
+diff --git a/kernel/ksu_stubs.c b/kernel/ksu_stubs.c
+new file mode 100644
+--- /dev/null
++++ b/kernel/ksu_stubs.c
+@@ -0,0 +1,45 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Weak fallbacks for the KernelSU entry points the patched kernel calls.
++ * With CONFIG_KSU=m the strong definitions arrive with the module; before it
++ * loads these keep the interrupted call sites as no-ops. */
++#include <linux/types.h>
++#include <linux/compiler.h>
++#include <linux/atomic.h>
++#include <linux/jump_label.h>
++#include <linux/fs.h>
++
++struct filename;
++struct user_arg_ptr;
++struct cred;
++struct static_key_true;
++struct static_key_false;
++
++__weak struct static_key_true ksu_su_compat_enabled = { .key = { .enabled = ATOMIC_INIT(1) } };
++__weak struct static_key_true ksu_is_init_rc_hook_enabled = { .key = { .enabled = ATOMIC_INIT(1) } };
++__weak struct static_key_true ksu_is_input_hook_enabled = { .key = { .enabled = ATOMIC_INIT(1) } };
++__weak struct static_key_false fake_status_initialize_key = { .key = { .enabled = ATOMIC_INIT(0) } };
++
++__weak int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags) { return 0; }
++__weak int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags) { return 0; }
++__weak int ksu_handle_post_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags, int *retval) { return 0; }
++__weak int ksu_setup_preinit_file(struct filename **filename_ptr, struct user_arg_ptr *argv_user) { return 0; }
++__weak int ksu_preinit_handle_post_execveat(int *fd, struct filename **filename_ptr, void *argv_user, void *envp_user, int *flags, int *retval, int *preinit_fd) { return 0; }
++__weak int ksu_handle_faccessat(int *dfd, struct filename **filename, int *mode, int *__unused_flags) { return 0; }
++__weak void ksu_handle_finit_module(int *result) { }
++__weak void ksu_handle_init_module(int *result) { }
++__weak int ksu_handle_setresuid(uid_t ruid, uid_t euid, uid_t suid) { return 0; }
++__weak int ksu_handle_stat(int *dfd, struct filename **filename, int *flags) { return 0; }
++__weak void ksu_handle_sys_read(unsigned int fd) { }
++__weak int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg) { return 0; }
++__weak void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr) { }
++__weak bool __ksu_is_allow_uid_for_current(uid_t uid) { return false; }
++__weak bool susfs_is_current_ksu_domain(void) { return false; }
++__weak void setup_selinux(const char *domain, struct cred *cred) { }
++
++__weak struct cred *ksu_cred = NULL;
++__weak u32 susfs_ksu_sid;
++__weak u32 susfs_priv_app_sid;
++__weak bool ksu_selinux_hide_running __read_mostly;
++__weak struct page *fake_status = NULL;
++__weak void initialize_fake_status(void) { }
++__weak int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value) { return 0; }
+diff --git a/kernel/Makefile b/kernel/Makefile
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -156,3 +156,6 @@
+ 	$(call cmd,genikh)
+ 
+ clean-files := kheaders_data.tar.xz kheaders.md5
++obj-y += ksu_exports.o
++obj-y += ksu_stubs.o
++ccflags-y += -I$(srctree)/security/selinux -I$(srctree)/security/selinux/include -I$(objtree)/security/selinux
+diff --git a/security/security.c b/security/security.c
+--- a/security/security.c
++++ b/security/security.c
+@@ -482,6 +482,6 @@
+  * Each LSM has to register its hooks with the infrastructure.
+  */
+-void __init security_add_hooks(struct security_hook_list *hooks, int count,
++void security_add_hooks(struct security_hook_list *hooks, int count,
+ 				const char *lsm)
+ {
+ 	int i;

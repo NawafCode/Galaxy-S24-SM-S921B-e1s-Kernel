@@ -1,0 +1,5 @@
+# Optional allowlist: exported symbols a module requires but the build may drop.
+# One name per line with the reason. Empty is normal.
+#
+# five_hook_heads was here while the baseline was the full export list; the
+# current baseline only holds symbols the 361 firmware modules actually import.

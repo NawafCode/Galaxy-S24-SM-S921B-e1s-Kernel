@@ -1,0 +1,5 @@
+# Allow the shell (or a root tool) to mount NFS shares with a context.
+# Apply as root before mounting: ksud sepolicy apply config/nfs-sepolicy.rule
+allow shell nfs filesystem mount
+allow shell shell_data_file dir mounton
+allow shell_data_file shell_data_file filesystem associate

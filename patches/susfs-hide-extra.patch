@@ -1,0 +1,20 @@
+Hide the remaining KernelSU helper names from kallsyms.
+
+The upstream prefix list misses setup_ksu*, do_ksu*, is_task_ksu* and
+anon_ksu*, which still appear in /proc/kallsyms for app UIDs.
+
+Signed-off-by: Nawaf <nawaf@localhost>
+
+--- a/kernel/kallsyms.c
++++ b/kernel/kallsyms.c
+@@ -865,5 +865,10 @@
+ 		if (susfs_starts_with(iter->name, "ksu_") ||
+ 			susfs_starts_with(iter->name, "__ksu_") ||
++			susfs_starts_with(iter->name, "setup_ksu") ||
++			susfs_starts_with(iter->name, "do_ksu") ||
++			susfs_starts_with(iter->name, "is_task_ksu") ||
++			susfs_starts_with(iter->name, "anon_ksu") ||
++			susfs_starts_with(iter->name, "handle_selinux_") ||
+ 			susfs_starts_with(iter->name, "susfs_") ||
+ 			susfs_starts_with(iter->name, "ksud") ||
+ 			susfs_starts_with(iter->name, "is_ksu_") ||

@@ -1,0 +1,3 @@
+# Targets hidden from priority UID queries, not a general package visibility list.
+com.resukisu.resukisu
+me.weishu.kernelsu

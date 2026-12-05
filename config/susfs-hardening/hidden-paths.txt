@@ -1,0 +1,7 @@
+# Literal absolute paths; one per line. Applies to SuSFS unmounted app processes.
+/data/adb
+/system/bin/su
+/system/xbin/su
+/sys/kernel/btf
+/sys/kernel/btf/vmlinux
+/sys/module/kernelsu

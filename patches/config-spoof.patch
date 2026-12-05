@@ -1,0 +1,20 @@
+Feed /proc/config.gz from a stock-looking config instead of the live one.
+
+Samsung's bootchecker reads /proc/config.gz during boot, so the file has to
+stay. Pointing the ikconfig target at a separate file hides our KSU/SuSFS and
+tuning switches while keeping the file present.
+
+Signed-off-by: Nawaf <nawaf@localhost>
+
+diff --git a/kernel/Makefile b/kernel/Makefile
+--- a/kernel/Makefile
++++ b/kernel/Makefile
+@@ -145,7 +145,7 @@
+ 
+ filechk_cat = cat $<
+ 
+-$(obj)/config_data: $(KCONFIG_CONFIG) FORCE
++$(obj)/config_data: arch/arm64/configs/stock_defconfig FORCE
+ 	$(call filechk,cat)
+ 
+ $(obj)/kheaders.o: $(obj)/kheaders_data.tar.xz

@@ -65,7 +65,9 @@ def can_keep_published_kernel(info):
         return False
     tag = latest['tag_name']
     # Releases before the upstream rename used the ReSukiSU label.
-    match = re.search(r'^(?:BakaSU|ReSukiSU): `([0-9a-f]{40})`$', latest.get('body', ''), re.M)
+    # body is null when a release has no notes (e.g. the build-inputs release);
+    # .get(...,'') still returns None there, so coalesce before the regex.
+    match = re.search(r'^(?:BakaSU|ReSukiSU): `([0-9a-f]{40})`$', latest.get('body') or '', re.M)
     if not re.fullmatch(r'kernel-[0-9a-f]{64}', tag) or not match:
         return False
     base = match[1]
@@ -87,9 +89,10 @@ def gh(*args):
 
 def verify(info, directory):
     assets = info['assets']
-    expected = {'boot.img', 'boot.img.tar', info['anykernel_name']}
-    if len(expected) != 3 or set(assets) != expected:
-        raise ValueError('Expected exactly the three kernel packages')
+    expected = {'boot.img', 'boot.img.tar', info['anykernel_name'], 'symbol-diff.txt',
+                info['susfs_module_name'], info['power_module_name']}
+    if set(assets) != expected:
+        raise ValueError('Expected the kernel packages, SuSFS/power modules and symbol diff')
     for name, digest in assets.items():
         if Path(name).name != name or not re.fullmatch(r'[A-Za-z0-9_.-]+', name):
             raise ValueError('Invalid package name')

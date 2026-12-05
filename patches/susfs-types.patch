@@ -17,7 +17,7 @@ Compare the complete type ID so a collision cannot hide an unrelated stock type.
 @@ -74,2 +77,3 @@
 +	new_entry->type_value = type_value;
  	hash_add_rcu(SUS_TYPE_HLIST, &new_entry->node, type_value);
- 	SUSFS_LOGI("secctx '%s', type '%u', has been added to SUS_TYPE_HLIST\n",
+ 	SUSFS_LOGI_RL("secctx '%s', type '%u', has been added to SUS_TYPE_HLIST\n",
 @@ -85,3 +89,4 @@
  	hash_for_each_possible_rcu(SUS_TYPE_HLIST, entry, node, type_value) {
 -		return true;

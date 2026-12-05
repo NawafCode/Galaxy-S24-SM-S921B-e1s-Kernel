@@ -1,0 +1,261 @@
+Add a pstore/ramoops region inside the reserved 0xffe50000-0xfffdffff gap.
+
+The gap between log_arrdumprst and log_itmon already shows as reserved in
+/proc/iomem, so it is not handed to the page allocator. 1 MiB is split into
+dmesg, console and pmsg records for the boot after a crash.
+
+The overlay is the active device tree here, so every e1s revision gets the
+node; the base dtsi alone does not reach the bootloader-selected DTBO.
+
+Signed-off-by: Nawaf <nawaf@localhost>
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r04.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r04.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r04.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r04.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r05.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r05.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r05.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r05.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r07.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r07.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r07.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r07.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r08.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r08.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r08.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r08.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r11.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r11.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r11.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r11.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r12.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r12.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r12.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r12.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r13.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r13.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r13.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r13.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r14.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r14.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r14.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r14.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r16.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r16.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r16.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r16.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+
+diff --git a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r17.dts b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r17.dts
+--- a/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r17.dts
++++ b/arch/arm64/boot/dts/samsung/e1s/e1s_eur_openx_w01_r17.dts
+@@ -760,10 +760,21 @@
+ 	};
+ };
+ 
+ &reserved_memory {
+ 	sec_debug_next: sec_debug_next {
+ 		reg = <0x0 0x91200000 0x00200000>;
+ 		no-map;
+ 	};
++
++	/* Last-boot logs, inside the reserved 0xffe50000-0xfffdffff gap. */
++	ramoops: ramoops@ffe50000 {
++		compatible = "ramoops";
++		reg = <0 0xFFE50000 0x100000>;
++		record-size = <0x20000>;
++		console-size = <0x40000>;
++		pmsg-size = <0x20000>;
++		ftrace-size = <0x20000>;
++		no-map;
++	};
+ };
+

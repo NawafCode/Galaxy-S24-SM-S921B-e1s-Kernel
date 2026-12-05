@@ -1,0 +1,31 @@
+Disable SuSFS diagnostics and spoof AVC log output by default.
+
+The su tcontext leak in AVC logs is a known detection point, so enable the
+kernel-side spoofing unless userspace turns it off. Keep the logging control
+available for troubleshooting, but start with diagnostic logging off.
+hide_sus_mnts stays off
+because Zygisk needs to see the mounts until boot-completed.
+
+Signed-off-by: Nawaf <nawaf@localhost>
+
+--- a/fs/susfs.c
++++ b/fs/susfs.c
+@@ -37,8 +37,8 @@
+ extern struct vfsmount *susfs_get_non_sus_vfsmnt_from_vfsmnt(struct vfsmount *vfsmnt);
+ 
+ #ifdef CONFIG_KSU_SUSFS_ENABLE_LOG
+-DEFINE_STATIC_KEY_TRUE(susfs_is_log_enabled);
++DEFINE_STATIC_KEY_FALSE(susfs_is_log_enabled);
+ #define SUSFS_LOGI(fmt, ...) if (static_branch_likely(&susfs_is_log_enabled)) pr_info("susfs:[%u][%d][%s] " fmt, current_uid().val, current->pid, __func__, ##__VA_ARGS__)
+ #define SUSFS_LOGE(fmt, ...) if (static_branch_likely(&susfs_is_log_enabled)) pr_err("susfs:[%u][%d][%s]" fmt, current_uid().val, current->pid, __func__, ##__VA_ARGS__)
+ #define SUSFS_LOGI_RL(fmt, ...) if (static_branch_likely(&susfs_is_log_enabled)) pr_info_ratelimited("susfs:[%u][%d][%s] " fmt, current_uid().val, current->pid, __func__, ##__VA_ARGS__)
+ #define SUSFS_LOGE_RL(fmt, ...) if (static_branch_likely(&susfs_is_log_enabled)) pr_err_ratelimited("susfs:[%u][%d][%s]" fmt, current_uid().val, current->pid, __func__, ##__VA_ARGS__)
+@@ -1810,7 +1810,7 @@
+ #endif // #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
+ 
+ /* susfs avc log spoofing */
+-DEFINE_STATIC_KEY_FALSE(susfs_is_avc_log_spoofing_enabled);
++DEFINE_STATIC_KEY_TRUE(susfs_is_avc_log_spoofing_enabled);
+ 
+ void susfs_set_avc_log_spoofing(void __user **user_info) {
+ 	struct st_susfs_avc_log_spoofing info = {0};

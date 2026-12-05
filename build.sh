@@ -13,7 +13,7 @@ case "$mode" in
 esac
 [[ $# -le 1 ]] || exit 2
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-for tool in git curl python3 tar zstd unzip zip flock sha256sum; do
+for tool in git curl python3 tar zstd unzip zip flock sha256sum cc; do
     command -v "$tool" >/dev/null || fail "Missing tool: $tool"
 done
 python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else "Python 3.12 or newer is required")'
@@ -45,10 +45,13 @@ else
 fi
 [[ $RESUKISU_SHA =~ ^[0-9a-f]{40}$ ]] || fail 'Invalid BakaSU commit.'
 printf 'BakaSU commit for this build: %s\n' "$RESUKISU_SHA"
-BUILD_KEY=$({
-    sha256sum build.sh config/inputs.env config/tools.sha256 config/root.config config/anykernel.sh patches/*.patch scripts/*.py .github/workflows/build.yml
-    printf '%s\n' "$RESUKISU_SHA"
-} | sha256sum | cut -d ' ' -f1)
+build_key() {
+    {
+        sha256sum build.sh config/inputs.env config/tools.sha256 config/root.config config/anykernel.sh patches/*.patch scripts/*.py config/stock_defconfig config/susfs-hardening/* config/power-tuning/* .github/workflows/build.yml
+        printf '%s\n' "$RESUKISU_SHA"
+    } | sha256sum | cut -d ' ' -f1
+}
+BUILD_KEY=$(build_key)
 export ROOT WORK DIST RESUKISU_SHA SUSFS_SHA ANYKERNEL_SHA BUILD_KEY
 export BOOT_OS_VERSION BOOT_OS_PATCH_LEVEL BOOT_PARTITION_SIZE
 if [[ ${E1S_RESOLVE_ONLY:-0} == 1 ]]; then
@@ -93,13 +96,13 @@ verify_bakasu() {
 
 download Magisk-v30.7.apk "$MAGISK_SHA256"
 checkout https://github.com/osm0sis/AnyKernel3.git "$ANYKERNEL_SHA" "$ROOT/.cache/anykernel3"
+checkout https://gitlab.com/simonpunk/susfs4ksu.git "$SUSFS_SHA" "$ROOT/.cache/susfs"
 
 # Prepare the source and run Samsung's build target.
 if [[ $mode != --package ]]; then
     download SM-S921B.zip "$SOURCE_SHA256"
     while read -r sha name; do download "$name" "$sha"; done < config/tools.sha256
     checkout "$BAKASU_REPO" "$RESUKISU_SHA" "$ROOT/.cache/resukisu"
-    checkout https://gitlab.com/simonpunk/susfs4ksu.git "$SUSFS_SHA" "$ROOT/.cache/susfs"
     if [[ -f $WORK/.prepared && $(cat "$WORK/.prepared") != "$BUILD_KEY" ]]; then
         # Keep the previous build while preparing a clean workspace for new inputs.
         (exec 9>&-; cd "$WORK"; tools/bazel shutdown)
@@ -119,7 +122,7 @@ if [[ $mode != --package ]]; then
         git -C "$WORK/kernel/ReSukiSU" write-tree > "$WORK/.bakasu-tree"
         # Running outside the parent Git repository prevents silently skipped paths.
         # The WLAN patch uses source-relative paths for local Kleaf builds.
-        for patch in susfs.patch module-blacklist.patch bazel-local.patch; do
+        for patch in susfs.patch susfs-hide-extra.patch susfs-hide-ksymtab.patch module-blacklist.patch bazel-local.patch ramoops.patch kasan-stub.patch config-spoof.patch stock-version.patch; do
             git -C / apply --check --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/$patch"
             git -C / apply --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/$patch"
             git -C / apply --reverse --check --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/$patch"
@@ -129,10 +132,18 @@ if [[ $mode != --package ]]; then
         git -C / apply --check --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/susfs-types.patch"
         git -C / apply --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/susfs-types.patch"
         git -C / apply --reverse --check --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/susfs-types.patch"
+        git -C / apply --check --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/susfs-defaults.patch"
+        git -C / apply --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/susfs-defaults.patch"
+        git -C / apply --reverse --check --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/susfs-defaults.patch"
+        # Exports for the LKM build land after susfs.c is copied in.
+        git -C / apply --check --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/ksu-lkm-exports.patch"
+        git -C / apply --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/ksu-lkm-exports.patch"
+        git -C / apply --reverse --check --unsafe-paths --directory="$WORK/kernel" "$ROOT/patches/ksu-lkm-exports.patch"
         ln -s ../ReSukiSU/kernel "$WORK/kernel/drivers/kernelsu"
         printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> "$WORK/kernel/drivers/Makefile"
         printf '\nsource "drivers/kernelsu/Kconfig"\n' >> "$WORK/kernel/drivers/Kconfig"
         cp config/root.config "$WORK/kernel/arch/arm64/configs/nawaf.config"
+        cp config/stock_defconfig "$WORK/kernel/arch/arm64/configs/stock_defconfig"
         printf '%s\n' "$BUILD_KEY" > "$WORK/.prepared"
     fi
     BAKASU_TREE=$(cat "$WORK/.bakasu-tree")
@@ -150,6 +161,8 @@ if [[ $mode != --package ]]; then
     export KLEAF_REPO_MANIFEST="$WORK/source-manifest.xml"
     target=s5e9945_user_dist
     action=run
+    fast=()
+    [[ ${FAST:-0} == 1 ]] && fast=(--config=fast)
     if [[ $mode == --config ]]; then target=s5e9945_user_config; action=build; fi
     export BUILD_STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     (
@@ -157,14 +170,45 @@ if [[ $mode != --package ]]; then
         exec 9>&-
         cd "$WORK"
         tools/bazel "$action" --nocheck_bzl_visibility --config=stamp --config=local \
-            --sandbox_debug --verbose_failures --debug_make_verbosity=I \
-            --lto=thin --jobs="${JOBS:-12}" "//projects/s5e9945:$target"
+            --sandbox_debug --sandbox_base="$ROOT/out/tmp/sandbox" --verbose_failures --debug_make_verbosity=I \
+            --lto=thin --jobs="${JOBS:-$(nproc)}" "${fast[@]}" "//projects/s5e9945:$target"
     )
     [[ $mode != --config ]] || exit 0
     verify_bakasu
     python3 "$ROOT/scripts/verify_kernel.py"
+    # Module ABI: refuse packages that lost exports or moved module_layout.
+    python3 "$ROOT/scripts/kmi_guard.py" --map "$DIST/System.map" --symvers "$DIST/Module.symvers"
+    # Per-symbol CRCs: struct changes keep exports but still break the modules.
+    python3 "$ROOT/scripts/check_crc_baseline.py" --symvers "$DIST/Module.symvers" --allow "$ROOT/config/kmi-allow.txt"
+    # Keep a crash-decoder map tied to this exact Image.
+    crash="$ROOT/out/crash"
+    rm -rf "$crash"
+    mkdir -p "$crash"
+    cp "$DIST/System.map" "$crash/System.map"
+    release=$(python3 -c "import json; print(json.load(open('$ROOT/out/build-info.json.pending'))['kernel_release'])")
+    python3 "$ROOT/scripts/check_map_matches.py" --map "$crash/System.map" --image "$DIST/Image" --release "$release" > "$crash/map-check.txt"
+    python3 - "$crash" "$DIST/Image" <<'PY'
+import hashlib, json, pathlib, sys
+crash, image = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+info = json.loads((crash.parent / 'build-info.json.pending').read_text())
+(crash / 'map.json').write_text(json.dumps({
+    'build_key': info['build_key'],
+    'kernel_release': info['kernel_release'],
+    'image_sha256': hashlib.sha256(image.read_bytes()).hexdigest(),
+    'map_sha256': hashlib.sha256((crash / 'System.map').read_bytes()).hexdigest(),
+}, indent=2) + '\n')
+PY
+    # Every post-build guard passed: promote the metadata. Until this point only
+    # build-info.json.pending exists, so a build that failed verify_kernel, the
+    # KMI/CRC guards or the map check leaves no out/build-info.json for a later
+    # --package run to repackage.
+    mv "$ROOT/out/build-info.json.pending" "$ROOT/out/build-info.json"
 fi
 
+# The key is recorded in build-info and decides workspace reuse, so inputs saved
+# during this run must not slip into the packages unannounced.
+[[ $(build_key) == "$BUILD_KEY" ]] || \
+    fail 'Build inputs changed during the build; rerun ./build.sh to rebuild and repackage them.'
 # Package the verified Image in all three formats.
 stage=$(mktemp -d "$ROOT/out/package.XXXXXXXX")
 export STAGE="$stage"

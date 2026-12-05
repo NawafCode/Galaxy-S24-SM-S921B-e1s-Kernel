@@ -1,0 +1,19 @@
+Present a stock release and build timestamp.
+
+/proc/version leaks the project suffix and the real build date even though
+uname is spoofed. Empty LOCALVERSION and a stock-shaped timestamp make the
+banner read like the shipped kernel; the ABI does not depend on it.
+
+Signed-off-by: Nawaf <nawaf@localhost>
+
+--- a/init/Makefile
++++ b/init/Makefile
+@@ -29,7 +29,7 @@
+ preempt-flag-$(CONFIG_PREEMPT_RT)	:= PREEMPT_RT
+ 
+ build-version = $(or $(KBUILD_BUILD_VERSION), $(build-version-auto))
+-build-timestamp = $(or $(KBUILD_BUILD_TIMESTAMP), $(build-timestamp-auto))
++build-timestamp = Mon Mar 23 11:11:01 UTC 2026
+ 
+ # Maximum length of UTS_VERSION is 64 chars
+ filechk_uts_version = \

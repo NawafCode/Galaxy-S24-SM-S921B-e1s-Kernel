@@ -1,0 +1,5 @@
+# Let the kernel-side loop worker read backing files for SquashFS mounts.
+# Apply as root before mounting: ksud sepolicy apply config/squashfs-sepolicy.rule
+allow kernel shell_data_file file read
+allow kernel adb_data_file file read
+allow kernel media_rw_data_file file read
