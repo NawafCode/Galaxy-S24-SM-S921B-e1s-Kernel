@@ -89,10 +89,9 @@ def gh(*args):
 
 def verify(info, directory):
     assets = info['assets']
-    expected = {'boot.img', 'boot.img.tar', info['anykernel_name'], 'symbol-diff.txt',
-                info['susfs_module_name'], info['power_module_name']}
+    expected = {'boot.img', 'boot.img.tar', info['anykernel_name']}
     if set(assets) != expected:
-        raise ValueError('Expected the kernel packages, SuSFS/power modules and symbol diff')
+        raise ValueError('Expected the three kernel packages')
     for name, digest in assets.items():
         if Path(name).name != name or not re.fullmatch(r'[A-Za-z0-9_.-]+', name):
             raise ValueError('Invalid package name')

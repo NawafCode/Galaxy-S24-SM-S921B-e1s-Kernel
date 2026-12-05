@@ -5,8 +5,6 @@ Save packages in release/ and back up existing packages when their contents chan
 """
 
 import datetime, hashlib, io, json, os, pathlib, re, struct, subprocess, tarfile, tempfile, zipfile
-from package_power import package_power
-from package_susfs import package_module
 root, dist, stage = (pathlib.Path(os.environ[k]) for k in ('ROOT', 'DIST', 'STAGE'))
 info = json.loads((root / 'out/build-info.json').read_text())
 if info['build_key'] != os.environ['BUILD_KEY'] or info['resukisu_sha'] != os.environ['RESUKISU_SHA']:
@@ -21,11 +19,6 @@ if not re.fullmatch(r'[A-Za-z0-9.-]+\.zip', name):
     raise ValueError('Unsafe package name')
 assets = stage / 'assets'
 assets.mkdir()
-# Keep the export audit trail next to the packages for this exact build.
-subprocess.run(['python3', str(root / 'scripts/symbol_diff.py'),
-                '--symvers', str(dist / 'Module.symvers'),
-                '--baseline', str(root / 'config/kmi-crc-baseline.tsv'),
-                '--out', str(assets / 'symbol-diff.txt')], check=True)
 (stage / 'Image').write_bytes(image)
 for path in stage.rglob('*'):
     os.utime(path, (stamp.timestamp(), stamp.timestamp()), follow_symlinks=False)
@@ -54,8 +47,6 @@ with zipfile.ZipFile(assets / name) as z:
 with tarfile.open(assets / 'boot.img.tar') as t:
     if t.getnames() != ['boot.img'] or t.extractfile('boot.img').read() != boot:
         raise ValueError('TAR verification failed')
-info['susfs_module_name'], info['susfs_tool_sha256'] = package_module(root, pathlib.Path(os.environ['WORK']), stage, assets, info, stamp)
-info['power_module_name'], info['power_sha256'] = package_power(root, assets, stamp)
 info['assets'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in assets.iterdir()}
 info['anykernel_name'] = name
 (stage / 'build-info.json').write_text(json.dumps(info, indent=2) + '\n')

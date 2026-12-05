@@ -73,10 +73,6 @@ jobs:
         with:
           path: .cache/downloads
           key: e1s-inputs-v1-${{ runner.os }}-${{ hashFiles('config/inputs.env', 'config/tools.sha256') }}
-      - name: Check SuSFS boot-hook and power-profile behavior
-        run: |
-          python3 scripts/test_susfs_hardening.py
-          python3 scripts/test_power_tuning.py
       - name: Prepare the exact selected inputs
         env:
           E1S_RESUKISU_SHA: ${{ needs.check.outputs.sha }}

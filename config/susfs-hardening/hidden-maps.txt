@@ -1,3 +1,0 @@
-# Optional existing file paths to mark with add_sus_map, one per line.
-# No universal injection-hiding claim: populate this for the modules you use.
-# Restart affected apps after changing it; recreated inodes need registration again.

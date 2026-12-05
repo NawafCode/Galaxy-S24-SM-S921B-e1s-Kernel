@@ -100,7 +100,7 @@ def verify(root, work, dist):
     susfs = (work / 'kernel/fs/susfs.c').read_text()
     if 'DEFINE_STATIC_KEY_FALSE(susfs_is_log_enabled);' not in susfs:
         raise ValueError('SuSFS diagnostic logging must default off')
-    paths = (root / 'config/susfs-hardening/hidden-paths.txt').read_text().splitlines()
+    paths = (root / 'config/susfs-hidden-paths.txt').read_text().splitlines()
     if '/sys/kernel/btf' not in paths:
         raise ValueError('SuSFS BTF path rule missing')
     return {'embedded_config_sha256': hashlib.sha256(config).hexdigest(),

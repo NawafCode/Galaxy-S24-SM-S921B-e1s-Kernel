@@ -47,7 +47,7 @@ fi
 printf 'BakaSU commit for this build: %s\n' "$RESUKISU_SHA"
 build_key() {
     {
-        sha256sum build.sh config/inputs.env config/tools.sha256 config/root.config config/anykernel.sh patches/*.patch scripts/*.py config/stock_defconfig config/susfs-hardening/* config/power-tuning/* .github/workflows/build.yml
+        sha256sum build.sh config/inputs.env config/tools.sha256 config/root.config config/anykernel.sh patches/*.patch scripts/*.py config/stock_defconfig config/susfs-hidden-paths.txt .github/workflows/build.yml
         printf '%s\n' "$RESUKISU_SHA"
     } | sha256sum | cut -d ' ' -f1
 }

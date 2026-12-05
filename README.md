@@ -4,7 +4,7 @@
 
 Kernel for the Samsung Galaxy S24 SM-S921B, based on Samsung's DZG1 source. It includes [BakaSU](https://github.com/Baka-SU/BakaSU) (formerly ReSukiSU) and SuSFS, and uses Samsung's Bazel/Kleaf build system.
 
-**Tested on SM-S921B with firmware `S921BXXSGDZG1`.** Boot, root permissions, preinit, and module checks passed on 2026-11-02. The 2026-11-18 and 2026-11-19 releases also booted with the shipped SuSFS module and passed the app-context hiding checks; the 19 November build ships stock power settings after the undervolt was reverted. See [Validation](#validation) for the results and remaining checks.
+**Tested on SM-S921B with firmware `S921BXXSGDZG1`.** Boot, root permissions, preinit, and module checks passed on 2026-11-02. The 2026-11-18 and 2026-11-19 releases also booted and passed the app-context hiding checks. See [Validation](#validation) for the results and remaining checks.
 
 Source and tool files are available in the `build-inputs-v1` release. See [Automatic builds](#automatic-builds) to set up GitHub Actions in a fork.
 
@@ -48,13 +48,9 @@ build runs, packaging stops so the packages always match their recorded ID.
 
 ## Output
 
-The `release/` folder contains the AnyKernel3 ZIP, `boot.img`, `boot.img.tar`,
-`symbol-diff.txt`, and two separate modules: `SuSFS-e1s-<SHA7>-<UTC timestamp>.zip`
-and `e1s-power-<version>.zip`. Install them through BakaSU/KernelSU Manager;
-flashing the kernel alone installs neither runtime hiding rules nor power profiles.
-The diff lists exports added against the CRC baseline, plus any removed or
-CRC-changed export for that build. The guards already fail such a build; the file
-keeps the evidence with the release.
+The `release/` folder contains the AnyKernel3 ZIP, `boot.img`, and
+`boot.img.tar`. Flash the kernel or install the ZIP through BakaSU/KernelSU
+Manager.
 
 ```text
 Nawaf-e1s-Kernel-<KERNEL_VERSION>-android<ANDROID_VERSION>-Nawaf-BakaSU-<SHA7>-SuSFS-<YYYYMMDD-HHMM>.zip
@@ -193,62 +189,6 @@ Verified on 6 November 2026 against a real nfsd over `adb reverse`: v3, v4.0
 and v4.1 all mounted, read `hello.txt`, wrote a file back to the host, and
 unmounted cleanly.
 
-## Power profiles
-
-`release/e1s-power-<version>.zip` is a separate, optional KernelSU module.
-Install it with the manager and reboot; the default `stock` profile changes
-nothing, so the kernel keeps Samsung's voltage margins and limits. Switching
-profiles takes effect immediately:
-
-```bash
-su -c 'sh /data/adb/modules/e1s_power/apply.sh battery'
-su -c 'sh /data/adb/modules/e1s_power/apply.sh stock'
-su -c 'sh /data/adb/modules/e1s_power/apply.sh status'
-```
-
-| Profile | Voltage margins | CPU max (little/mid/big/prime) | GPU max | Refresh | Thermal |
-| --- | --- | --- | --- | --- | --- |
-| stock (default) | 0 | stock | 1095 MHz | untouched | stock |
-| battery | 0 | 1.73/2.30/2.40/2.59 GHz | 800 MHz | 60/60 | stock |
-| performance | 0 | stock | 1095 MHz | 120/10 | +5 °C |
-
-Voltage margins are 0 in every profile; `config.conf` accepts per-domain
-overrides, so a margin below 0 is opt-in and experimental. `apply.sh status`
-prints the active values. Switching back to `stock` restores the stock limits
-and thermal trips and deletes the two refresh overrides.
-
-The undervolt experiment was reverted on 19 November 2026: this unit rebooted
-on its own more than once during normal use with the -8% CPU / -5% G3D profile
-applied. No panic was stored in `/sys/fs/pstore`, so the margin is the suspected
-cause, not a proven one. Measured on 18 November with all cores loaded at the
-stock 90 °C thermal cap:
-
-| Settings | Steady current | Relative | Work done |
-| --- | --- | --- | --- |
-| stock margins | 2.75–2.90 A | 100% | 451.2 B/90 s |
-| -8% | 2.45–2.50 A | ~88% | 447.8 B/90 s |
-
-The -8% run cut load power by about 10–13% with under 1% throughput change,
-and -10% and -15% rebooted under the same stress. That made -8% the limit for a
-90 s synthetic load, not for daily use; the shipped default has no margin.
-
-Static screen-on drain at fixed brightness was 107.5 mA at 60 Hz and 122.2 mA
-at 120 Hz, about 12% more. The battery profile also caps CPU and GPU: all-core
-current fell to roughly 1.65–1.70 A at 81 °C with about 12% lower throughput.
-WhatsApp launch median stayed 253 ms against 262 ms at stock limits.
-
-A 60 s GPU stress at the maximum 1.095 GHz clock with G3D -5% produced identical
-pixel checksums, no GL errors and no GPU fault lines; a 45 s combined CPU+GPU
-run at -8%/-5% also stayed up. G3D -7% and -9% rendered correctly in 15 s runs
-but showed lower frame rates. At 1.095 GHz the total battery current at -5%
-was within 1% of stock (about 1.38–1.40 A over 30 s), so the GPU margin is a
-small part of total power: the GPU clock cap and thermal limits matter more.
-These runs describe the experiment; the shipped margin is 0. A long game
-session is still the best final check. Set `G3D_MARGIN` in `config.conf` if a
-game shows corruption. Profile changes reset on reboot and the module reapplies
-the selected profile. If a profile prevents boot, disable the module in the
-manager or create `/data/adb/modules/e1s_power/disable`.
-
 ## Last-boot logs
 
 `ramoops` keeps the dmesg, console and pmsg records of a crash across reboot.
@@ -324,48 +264,6 @@ decodes the built Image and tests the actual display predicate with ordinary
 symbols as controls. SuSFS diagnostic logging defaults off; `dmesg` remains
 restricted to CAP_SYSLOG.
 
-Install the separate `SuSFS-e1s-*.zip` from `release/` in a compatible
-BakaSU/KernelSU Manager and reboot. A command-line alternative on the phone is:
-
-```bash
-su -c '/data/adb/ksud module install /sdcard/Download/SuSFS-e1s-<SHA7>-<timestamp>.zip'
-```
-
-The module builds its ARM64 helper from the same pinned SuSFS revision as the
-kernel. At post-fs-data it applies uname/bootconfig and AVC spoofing, disables
-SuSFS logging, and registers `hidden-paths.txt` with both immediate inode flags
-and `add_sus_path_loop`. This hides `/data/adb`, su paths, `/sys/module/kernelsu`
-and `/sys/kernel/btf` from eligible unmounted app processes. BTF stays compiled
-in to preserve vendor-module CRCs. Bootconfig is generated from the current
-device rather than a captured serial/firmware template. SuSFS handles the kernel
-view; the existing five Android property overrides remain through `ksud resetprop`,
-with checked return codes. Neither changes the hardware boot state.
-
-At boot-completed it reapplies paths/maps, sets the configured priority UID
-filter and enables the global sus-mount visibility toggle after Zygisk startup.
-Enable per-app unmount for the apps to hide from. Use one module to own these
-global SuSFS settings; another SuSFS module can overwrite them. Customize
-`hidden-paths.txt`, `hidden-maps.txt`, and `priority-packages.txt` in the module
-before rebooting. Map entries must name existing files; recreated inodes need
-registration again. The priority filter only covers priority syscalls.
-
-Check `/data/adb/modules/susfs_hardening/state/post-fs-data.status` and
-`boot-completed.status`; both must say `configured` for the current `boot-id`.
-A failure of a required command stops that stage and is recorded in its private
-`.log` file. A path the tool cannot resolve (some vendor images list stat-only
-entries) is noted and skipped; its loop entry remains and the other paths still
-apply. A `configured` result means the kernel accepted the commands, not that
-every app's checks passed.
-
-Verified on 18 November 2026 from an untrusted app at UID 10294: a registered
-probe path returned `ENOENT` (visible before registration), the mapped sample
-left `/proc/self/maps`, `/sys/kernel/btf` and `/sys/kernel/btf/vmlinux` were
-unresolvable, and `uname -r` matched the stock release. Root checks showed no
-`susfs_init`/`ksu_handle_execveat` in `kallsyms` (`linux_banner` remained) and
-no unlocked-boot markers in `bootconfig`. Kernel masking does not establish
-hardware attestation or Play Integrity success, and does not guarantee
-injection hiding. Run the host failure-path checks with
-`python3 scripts/test_susfs_hardening.py`.
 
 Dynamic debug is on. Enable a scope at runtime, for example one module, and
 watch dmesg; the list is `/sys/kernel/debug/dynamic_debug/control`:
@@ -393,9 +291,7 @@ UID 10000+, without requiring the KernelSU unmounted marker. Use
 `set_sus_path_uid_filter` to exempt specific packages. Path/map hiding
 still requires an app process at UID 10000+; uname/bootconfig spoofing
 has a different, global scope. Verify hiding from an ordinary app; root
-and ADB shell are not equivalent contexts. The packaged module reapplies
-rules at each boot; the older `e1s-susfs-hide` module under local test
-tooling is a historical probe, not the shipped implementation.
+and ADB shell are not equivalent contexts.
 
 ## Crash decoding
 
@@ -511,8 +407,6 @@ build ID in `/sys/kernel/notes` matched that `Image`.
 | Boot | Completed; SELinux Enforcing; crash buffer empty; no `Unknown symbol` or `VerifyError`. |
 | Vendor modules | 361 loaded, including `kiwi_v2`, `bluetooth`, `nfc`, and `exynos9945_audio`; Wi-Fi connected, Bluetooth on, 4 camera devices. |
 | KMI | 2,981 exports present and `module_layout` `ea759d7f`; 0 CRC drift. |
-| SuSFS module | `post-fs-data` and `boot-completed` both `configured`; three unresolvable paths logged and skipped. |
-| Power module | Both stages `configured`; the then-default `balance` applied -8% CPU/DSU/MIF/INT, G3D -5%, GPU 900 MHz, 120/10 Hz. Reverted on 2026-11-19; the module now defaults to `stock`. |
 | App hiding, UID 10294 `untrusted_app` | Probe path `0` → `ENOENT`; mapped sample `1` → `0`; `/sys/kernel/btf` and its `vmlinux` `ENOENT`; `uname -r` stock. |
 | Root view | `susfs_init`/`ksu_handle_execveat` absent from `kallsyms`, `linux_banner` present; no unlocked-boot markers in `bootconfig`. |
 
@@ -524,7 +418,7 @@ from the same source differ in the GNU build ID and the
 ### Device checks — 2026-11-19
 
 The release built at 2026-11-19 15:39 UTC used the same BakaSU and SuSFS
-revisions and shipped the power module's `stock` default. It was flashed with
+revisions. It was flashed with
 `ksud anykernel3`, and the `dtbo.img` from the same build was written to the
 `dtbo` partition so ramoops is populated; the GNU build ID in
 `/sys/kernel/notes` matched the packaged Image.
@@ -534,13 +428,10 @@ revisions and shipped the power module's `stock` default. It was flashed with
 | Boot | Completed in about 45 s; SELinux Enforcing; `/sys/fs/pstore` empty; no `Unknown symbol`, `VerifyError`, panic or hung-task lines. |
 | Kernel identity | `/proc/version` reads `6.1.157-android14-11` with the stock timestamp; 362 modules loaded. |
 | ramoops | The DT reserved-memory node is present; a clean reboot left `console-ramoops-0` and `pmsg-ramoops-0`, so a future panic is captured. |
-| SuSFS module | `post-fs-data` and `boot-completed` both `configured`. |
 | App hiding, UID 10301 `untrusted_app` | `stat` on the probe path, `/data/adb/modules`, `/data/adb/ksu`, `/sys/kernel/btf`, `btf/vmlinux` and `/sys/module/kernelsu` all `ENOENT`; 0 `/data/adb` lines in `mountinfo` and in `/proc/self/maps`; `uname -r` and version stock. |
-| Power module | Both stages `configured`; `profile=stock`, every margin 0, GPU 1095 MHz, refresh settings absent. Switching to `battery` and back restored the caps and deleted the refresh overrides. |
 
-Remaining: the phone has not yet run for hours on this build. The spontaneous
-reboots reported on 2026-11-19 happened with the -8% / -5% profile; the stock
-default and the now-active ramoops are the evidence path if they recur.
+Remaining: the phone has not yet run for hours on this build; the now-active
+ramoops is the evidence path if the spontaneous reboots reported earlier recur.
 
 ## Local files
 
@@ -569,8 +460,7 @@ Temporary packaging files are removed automatically. Existing packages are backe
 | --- | --- |
 | `scripts/prepare.py` | Extract Samsung source and update its build definition |
 | `scripts/verify_kernel.py` | Check the built kernel and save build metadata |
-| `scripts/package.py` | Create and verify the kernel packages and modules |
-| `scripts/package_power.py` | Build and verify the e1s-power module ZIP |
+| `scripts/package.py` | Create and verify the kernel packages |
 | `scripts/kmi_guard.py` | Refuse packages that lost a module-required symbol or moved `module_layout` |
 | `scripts/check_crc_baseline.py` | Refuse packages whose per-symbol CRCs drifted from the shipped modules |
 | `scripts/ci.py` | Decide whether CI needs a build and publish verified packages |
@@ -593,7 +483,7 @@ The default runner is `ubuntu-24.04`. On GitHub-hosted runners, the workflow rem
 
 The cache stores downloaded input files. Each build checks their SHA-256 hashes and extracts them when preparing a workspace. Missing files are downloaded from the input release. Compiled objects and the full build workspace are not cached between workflow runs.
 
-Only the release job has write access to the repository. It checks the package hashes, uploads the packages and the symbol diff to a draft release, downloads them to check the uploaded bytes, and then marks the release as Latest. If a build fails, the previous release remains available. Build metadata and logs are saved as Actions artifacts; public releases contain the kernel packages and the symbol diff.
+Only the release job has write access to the repository. It checks the package hashes, uploads the packages to a draft release, downloads them to check the uploaded bytes, and then marks the release as Latest. If a build fails, the previous release remains available. Build metadata and logs are saved as Actions artifacts; public releases contain the kernel packages only.
 
 If publishing fails after the package artifact is saved, use **Re-run failed jobs** within 14 days to retry publishing without rebuilding. Starting a new workflow run does not reuse artifacts from an older run. A later trigger can retry a failed build. GitHub may delay scheduled runs.
 
