@@ -20,7 +20,7 @@ python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else "Python 3
 export TZ=UTC
 [[ $(uname -m) == x86_64 && $(uname -s) == Linux ]] || fail 'The pinned tools require Linux x86_64.'
 source "$ROOT/config/inputs.env"
-mkdir -p out out/tmp .cache/downloads
+mkdir -p out out/tmp/sandbox .cache/downloads
 exec 9>out/build.lock
 flock -n 9 || fail 'Another build or packaging operation is running.'
 exec > >(tee -a "$ROOT/out/build.log") 2>&1
